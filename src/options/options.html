@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>沉浸译 · 设置</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="side-brand">
+        <span class="logo" aria-hidden="true">译</span>
+        <div>
+          <strong>沉浸译</strong>
+          <span>Immersive Lingo</span>
+        </div>
+      </div>
+
+      <nav class="side-nav" aria-label="设置导航">
+        <button class="nav-item is-active" type="button" data-view="connections">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="17" height="17"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M8 7h11M8 12h11M8 17h11M4.5 7h.01M4.5 12h.01M4.5 17h.01"/></svg>
+          </span>
+          连接与模型
+        </button>
+        <button class="nav-item" type="button" data-view="translation">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="17" height="17"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M4 5h9M8.5 3v2M6 9c1.8 3.2 5 5.3 8.5 6M12 5c.8 4 3.2 7.4 6.5 9M14 20l3.5-8 3.5 8M15.4 17.5h4.2"/></svg>
+          </span>
+          翻译设置
+        </button>
+        <button class="nav-item" type="button" data-view="sites">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="17" height="17"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M3.8 12h16.4M12 3.5c2.3 2.4 3.5 5.3 3.5 8.5S14.3 18.1 12 20.5C9.7 18.1 8.5 15.2 8.5 12S9.7 5.9 12 3.5Z"/></svg>
+          </span>
+          网站排除
+        </button>
+        <button class="nav-item" type="button" data-view="about">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="17" height="17"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M12 10.7v5.4M12 7.4h.01"/></svg>
+          </span>
+          关于
+        </button>
+      </nav>
+
+      <div class="side-plan" id="sidePlan">
+        <span class="side-label">当前方案</span>
+        <strong id="sidePlanName">—</strong>
+        <span id="sidePlanModel">—</span>
+      </div>
+
+      <div class="side-foot">
+        <span>v<span id="sideVersion">0.2.2</span></span>
+        <span class="side-dot" aria-hidden="true"></span>
+        <span>本地配置</span>
+      </div>
+    </aside>
+
+    <main class="content">
+      <header class="content-head">
+        <div>
+          <p class="eyebrow" id="viewEyebrow">配置</p>
+          <h1 id="viewTitle">连接与模型</h1>
+          <p class="view-desc" id="viewDesc">添加你的 Token Plan，选择要使用的模型。所有 Key 只保存在本机。</p>
+        </div>
+        <div class="save-badge" id="saveState" data-state="saved">
+          <span class="save-dot" aria-hidden="true"></span>
+          <span id="saveText">已保存</span>
+        </div>
+      </header>
+
+      <section class="view" id="view-connections">
+        <div class="connections-layout">
+          <section class="panel list-panel">
+            <div class="panel-head">
+              <h2>已配置连接</h2>
+              <span class="count" id="connectionCount">0</span>
+            </div>
+            <div class="connection-list" id="connectionList"></div>
+            <button class="add-connection" id="addConnection" type="button">
+              <span aria-hidden="true">＋</span> 添加连接
+            </button>
+          </section>
+          <div class="editor-root" id="editorRoot"></div>
+        </div>
+      </section>
+
+      <section class="view" id="view-translation" hidden>
+        <div class="settings-grid">
+          <section class="panel">
+            <div class="panel-head">
+              <h2>翻译行为</h2>
+              <span class="panel-hint">修改后自动保存</span>
+            </div>
+
+            <div class="field-grid">
+              <label class="field">
+                <span class="field-label">目标语言</span>
+                <select id="setTargetLang"></select>
+              </label>
+              <label class="field">
+                <span class="field-label">源语言</span>
+                <select id="setSourceLang"></select>
+              </label>
+            </div>
+
+            <div class="switch-list">
+              <label class="switch-row">
+                <span class="switch-copy"><span class="switch-title">自动翻译网页</span><span class="switch-desc">打开外文页面时自动开始翻译；已是目标语言的页面会跳过。</span></span>
+                <span class="switch"><input id="setAutoTranslate" type="checkbox"><span class="slider" aria-hidden="true"></span></span>
+              </label>
+              <label class="switch-row">
+                <span class="switch-copy"><span class="switch-title">跳过同语言页面</span><span class="switch-desc">页面语言与目标语言一致时不自动翻译。</span></span>
+                <span class="switch"><input id="setSkipSameLanguage" type="checkbox"><span class="slider" aria-hidden="true"></span></span>
+              </label>
+              <label class="switch-row">
+                <span class="switch-copy"><span class="switch-title">翻译页面标题</span><span class="switch-desc">同时替换浏览器标签页上的网页标题。</span></span>
+                <span class="switch"><input id="setTranslateTitle" type="checkbox"><span class="slider" aria-hidden="true"></span></span>
+              </label>
+              <label class="switch-row">
+                <span class="switch-copy"><span class="switch-title">翻译动态加载内容</span><span class="switch-desc">滚动加载、展开评论等新增正文也会翻译。</span></span>
+                <span class="switch"><input id="setTranslateDynamic" type="checkbox"><span class="slider" aria-hidden="true"></span></span>
+              </label>
+            </div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-head">
+              <h2>译文呈现</h2>
+              <span class="panel-hint">选择一种风格</span>
+            </div>
+            <div class="style-options" id="styleOptions">
+              <label class="style-option">
+                <input type="radio" name="translationStyle" value="plain">
+                <span class="style-preview style-plain">译文会以这种方式呈现在原文下方</span>
+                <span class="style-name">沉浸无标记<small>无边框、无底色，像原文一样自然</small></span>
+              </label>
+              <label class="style-option">
+                <input type="radio" name="translationStyle" value="underline">
+                <span class="style-preview style-underline">译文会以这种方式呈现在原文下方</span>
+                <span class="style-name">细分隔线<small>一条轻线，阅读位置更明确</small></span>
+              </label>
+              <label class="style-option">
+                <input type="radio" name="translationStyle" value="soft">
+                <span class="style-preview style-soft">译文会以这种方式呈现在原文下方</span>
+                <span class="style-name">淡色底纹<small>用浅色背景托住译文</small></span>
+              </label>
+            </div>
+            <p class="footnote">译文颜色会跟随网页主题，并自动适配深色模式。</p>
+          </section>
+
+          <section class="panel panel-wide">
+            <div class="panel-head">
+              <h2>性能与批次</h2>
+              <span class="panel-hint">按页面复杂度调整</span>
+            </div>
+            <div class="range-grid">
+              <label class="range-field">
+                <span class="field-label">并发请求 <strong id="concurrencyValue">2</strong></span>
+                <input id="setConcurrency" type="range" min="1" max="4" step="1">
+                <span class="range-scale"><span>省额度</span><span>更快</span></span>
+              </label>
+              <label class="range-field">
+                <span class="field-label">单批字符数 <strong id="batchCharsValue">3000</strong></span>
+                <input id="setBatchChars" type="range" min="800" max="8000" step="100">
+                <span class="range-scale"><span>更稳</span><span>更少请求</span></span>
+              </label>
+            </div>
+            <p class="footnote">并发越高越容易触发限流；输出 Token 上限较小的模型建议把单批字符数调低。</p>
+          </section>
+
+          <section class="panel panel-wide">
+            <div class="panel-head">
+              <h2>术语与语气</h2>
+              <span class="panel-hint">可选</span>
+            </div>
+            <div class="field-grid">
+              <label class="field">
+                <span class="field-label">术语表</span>
+                <textarea id="setGlossary" rows="4" maxlength="4000" placeholder="每行一条，例如：&#10;prompt = 提示词&#10;token = 令牌"></textarea>
+                <span class="hint">要求模型在译文中优先使用这些固定译法。</span>
+              </label>
+              <label class="field">
+                <span class="field-label">额外风格要求</span>
+                <textarea id="setCustomPrompt" rows="4" maxlength="2000" placeholder="例如：保持技术文档的简洁语气，不要口语化。"></textarea>
+                <span class="hint">会作为附加指令发给模型，但不会改变输出格式。</span>
+              </label>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <section class="view" id="view-sites" hidden>
+        <div class="sites-layout">
+          <section class="panel">
+            <div class="panel-head">
+              <h2>不翻译的网站</h2>
+              <span class="count" id="siteCount">0 个</span>
+            </div>
+            <p class="panel-desc">每行一个域名。支持精确域名（如 <code>example.com</code>）和通配符（如 <code>*.example.com</code>）。被排除的网站不会自动翻译，手动翻译也会被拒绝。</p>
+            <textarea id="excludedHosts" class="rules-input" rows="12" spellcheck="false" placeholder="example.com&#10;*.internal.example.com"></textarea>
+            <div class="rules-actions">
+              <button id="addCurrentSite" class="btn subtle" type="button">添加当前网站</button>
+              <button id="clearSites" class="btn subtle" type="button">清空</button>
+              <span class="spacer"></span>
+              <button id="saveSites" class="btn primary" type="button">保存排除列表</button>
+            </div>
+            <p class="footnote" id="siteStatus" role="status"></p>
+          </section>
+
+          <aside class="panel tip-panel">
+            <h2>什么时候用？</h2>
+            <p>适合内部系统、已经提供中文界面的网站，或你只想看原文的站点。排除规则只影响翻译，不影响阅读。</p>
+            <div class="tip-block">
+              <strong>示例</strong>
+              <ul>
+                <li><code>example.com</code> 只排除这个域名</li>
+                <li><code>*.example.com</code> 排除所有子域名</li>
+                <li><code>localhost:3000</code> 排除本地开发地址</li>
+              </ul>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <section class="view" id="view-about" hidden>
+        <div class="about-grid">
+          <section class="panel about-hero">
+            <div class="about-logo">译</div>
+            <div>
+              <p class="eyebrow">IMMERSIVE LINGO</p>
+              <h2>沉浸译 <span class="version">v<span id="aboutVersion">0.2.2</span></span></h2>
+              <p>把网页正文翻译后直接放在原文下方，保持页面结构、阅读节奏和原文可回溯。无需账号，不经过中转服务器。</p>
+            </div>
+          </section>
+
+          <section class="panel">
+            <h2>支持的接入方式</h2>
+            <div class="preset-chips" id="presetChips"></div>
+            <p class="footnote">OpenCode Go、Kimi Code、GLM Coding 等属于各家的 Token Plan / 编程套餐，端点与模型可能变化；若官方条款限制非编程客户端，请以服务商条款为准。</p>
+          </section>
+
+          <section class="panel">
+            <h2>隐私与数据</h2>
+            <ul class="about-list">
+              <li>API Key 只保存在本机 <code>chrome.storage.local</code>，不会同步，也不会发送到本扩展作者的服务器。</li>
+              <li>翻译时，网页文本会直接发送到你选择的服务商接口；不经过任何中转。</li>
+              <li>扩展不收集浏览记录、不注入广告、不做远程统计。</li>
+              <li>Chrome 的扩展本地存储不是加密保险箱；共用电脑时请使用独立的系统账户。</li>
+            </ul>
+          </section>
+
+          <section class="panel">
+            <h2>使用提示</h2>
+            <ul class="about-list">
+              <li>打开网页后点击工具栏图标，选择目标语言并点击“翻译此页”。</li>
+              <li>选中一段文字会弹出译文卡片；快捷翻译整页的键盘快捷键可在 <code>chrome://extensions/shortcuts</code> 查看。</li>
+              <li>“还原原文”会移除所有译文，不刷新页面。</li>
+              <li>连接失败时先用“测试连接”确认 Key、端点和模型；部分套餐不提供 <code>/models</code>，手动填写模型 ID 即可。</li>
+            </ul>
+            <div class="about-actions">
+              <button id="copyDiagnostics" class="btn subtle" type="button">复制诊断信息</button>
+              <a class="btn subtle" href="https://opencode.ai/docs/console/go/" target="_blank" rel="noopener noreferrer">OpenCode Go 文档</a>
+            </div>
+          </section>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="presetDialog" class="dialog">
+    <div class="dialog-head">
+      <div>
+        <p class="eyebrow">新建连接</p>
+        <h2>选择一个服务预设</h2>
+      </div>
+      <button id="closePresetDialog" class="icon-btn" type="button" aria-label="关闭">✕</button>
+    </div>
+    <p class="dialog-desc">预设只负责填好接口地址和协议，Key 与模型仍由你确认。Token Plan 端点可能随官方调整，保存前可修改。</p>
+    <div id="presetGrid" class="preset-grid"></div>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="../shared/providers.js"></script>
+  <script src="../shared/core.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>

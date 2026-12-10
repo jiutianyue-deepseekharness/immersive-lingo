@@ -1,0 +1,12 @@
+node_modules/
+dist/
+coverage/
+*.zip
+.env
+.env.*
+.DS_Store
+Thumbs.db
+__pycache__/
+*.log
+.vscode/
+.idea/

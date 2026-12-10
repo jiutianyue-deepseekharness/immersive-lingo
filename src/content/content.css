@@ -1,0 +1,347 @@
+/*
+ * 沉浸译 · ImmersiveLingo — in-page styles
+ * Kept intentionally small and scoped so host-page typography survives.
+ */
+
+html.it-active {
+  --it-accent: #5b5bd6;
+  --it-accent-soft: rgba(91, 91, 214, 0.09);
+  --it-error: #b42318;
+  --it-error-soft: rgba(180, 35, 24, 0.09);
+}
+
+@media (prefers-color-scheme: dark) {
+  html.it-active {
+    --it-accent: #a5a5ff;
+    --it-accent-soft: rgba(165, 165, 255, 0.11);
+    --it-error: #ff9b91;
+    --it-error-soft: rgba(255, 155, 145, 0.1);
+  }
+}
+
+/* ---------- inline translation blocks ---------- */
+
+.it-translation {
+  display: block;
+  margin: 0.42em 0 0.18em;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  font-size: 0.96em;
+  font-style: normal;
+  font-weight: inherit;
+  line-height: 1.68;
+  letter-spacing: normal;
+  text-align: inherit;
+  text-decoration: none;
+  text-indent: 0;
+  text-transform: none;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  unicode-bidi: plaintext;
+  opacity: 0.86;
+}
+
+/* A quiet progress mark next to the source. The page should feel like it is
+   being read, not like a skeleton screen is flashing everywhere. */
+.it-translation[data-state="loading"] {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  min-height: 1.25em;
+  margin-top: 0.3em;
+  opacity: 0.55;
+  font-size: 0.82em;
+  line-height: 1.45;
+}
+
+.it-translation[data-state="loading"]::before {
+  content: "";
+  flex: none;
+  width: 0.72em;
+  height: 0.72em;
+  border: 1.5px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: it-spin 0.85s linear infinite;
+}
+
+.it-translation[data-state="loading"]::after {
+  content: "翻译中…";
+  letter-spacing: 0.02em;
+}
+
+@keyframes it-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .it-translation[data-state="loading"]::before {
+    animation: none;
+    border-right-color: currentColor;
+  }
+}
+
+.it-translation[data-state="error"] {
+  display: inline-block;
+  margin-top: 0.38em;
+  padding: 0.08em 0.4em;
+  border-radius: 5px;
+  color: var(--it-error) !important;
+  background: var(--it-error-soft);
+  font-size: 0.84em;
+  line-height: 1.6;
+  text-decoration: underline dotted;
+  text-underline-offset: 0.18em;
+  cursor: pointer;
+}
+
+.it-translation[data-state="error"]:focus-visible {
+  outline: 2px solid var(--it-error);
+  outline-offset: 2px;
+}
+
+html.it-style-plain .it-translation[data-state="done"] {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+html.it-style-underline .it-translation[data-state="done"] {
+  padding-bottom: 0.16em;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+}
+
+html.it-style-soft .it-translation[data-state="done"] {
+  padding: 0.28em 0.6em;
+  border-radius: 7px;
+  background: var(--it-accent-soft);
+}
+
+html.it-translations-hidden .it-translation {
+  display: none !important;
+}
+
+@media print {
+  .it-translation {
+    color: #222 !important;
+    background: transparent !important;
+  }
+
+  .it-translation[data-state="error"] {
+    display: none !important;
+  }
+
+  .it-translation[data-state="loading"] {
+    display: none !important;
+  }
+}
+
+/* ---------- selection popover ---------- */
+
+.it-popover {
+  all: initial;
+  position: fixed;
+  z-index: 2147483600;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: min(440px, calc(100vw - 24px));
+  max-height: min(62vh, 540px);
+  padding: 14px 16px 13px;
+  border: 1px solid rgba(24, 28, 45, 0.13);
+  border-radius: 14px;
+  background: #ffffff;
+  color: #202431;
+  box-shadow:
+    0 22px 60px rgba(20, 24, 48, 0.26),
+    0 3px 10px rgba(20, 24, 48, 0.12);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+    "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  font-size: 14px;
+  line-height: 1.55;
+  text-align: left;
+  direction: ltr;
+}
+
+.it-popover * {
+  box-sizing: border-box;
+}
+
+.it-popover-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 8px;
+  color: #5b5bd6;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+.it-popover-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.it-popover-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #5b5bd6;
+  box-shadow: 0 0 0 3px rgba(91, 91, 214, 0.14);
+}
+
+.it-popover-close {
+  all: unset;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  color: #777d8f;
+  font-family: inherit;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.it-popover-close:hover,
+.it-popover-close:focus-visible {
+  color: #202431;
+  background: rgba(30, 34, 50, 0.08);
+  outline: none;
+}
+
+.it-popover-source {
+  display: block;
+  max-height: 3.4em;
+  margin: 0 0 9px;
+  padding-left: 9px;
+  overflow: hidden;
+  border-left: 2px solid rgba(91, 91, 214, 0.35);
+  color: #7a8092;
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.it-popover-body {
+  display: block;
+  flex: 1 1 auto;
+  min-height: 22px;
+  overflow: auto;
+  color: inherit;
+  font-family: inherit;
+  font-size: 15px;
+  line-height: 1.68;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  unicode-bidi: plaintext;
+}
+
+.it-popover-body.it-popover-loading {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 42px;
+  color: #7a8092;
+  font-size: 13px;
+}
+
+.it-popover-body.it-popover-error {
+  color: #b42318;
+  font-size: 13px;
+  line-height: 1.6;
+  white-space: normal;
+}
+
+.it-spinner {
+  display: inline-block;
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgba(91, 91, 214, 0.2);
+  border-top-color: #5b5bd6;
+  border-radius: 50%;
+  animation: it-spin 0.8s linear infinite;
+}
+
+.it-popover-foot {
+  margin-top: 10px;
+  color: #9aa0b1;
+  font-family: inherit;
+  font-size: 10px;
+  line-height: 1.4;
+  text-align: right;
+}
+
+@keyframes it-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-color-scheme: dark) {
+  .it-popover {
+    border-color: rgba(255, 255, 255, 0.12);
+    background: #1c202c;
+    color: #e8eaf2;
+    box-shadow:
+      0 24px 64px rgba(0, 0, 0, 0.55),
+      0 3px 10px rgba(0, 0, 0, 0.35);
+  }
+
+  .it-popover-head { color: #a5a5ff; }
+  .it-popover-dot { background: #a5a5ff; box-shadow: 0 0 0 3px rgba(165, 165, 255, 0.16); }
+  .it-popover-close { color: #9aa0b1; }
+  .it-popover-close:hover,
+  .it-popover-close:focus-visible { color: #ffffff; background: rgba(255, 255, 255, 0.1); }
+  .it-popover-source { color: #9aa0b1; border-left-color: rgba(165, 165, 255, 0.35); }
+  .it-popover-body.it-popover-loading { color: #9aa0b1; }
+  .it-popover-body.it-popover-error { color: #ff9b91; }
+  .it-popover-foot { color: #777d8f; }
+  .it-spinner { border-color: rgba(165, 165, 255, 0.25); border-top-color: #a5a5ff; }
+}
+
+/* ---------- toast ---------- */
+
+.it-toast {
+  all: initial;
+  display: block;
+  position: fixed;
+  left: 50%;
+  bottom: 26px;
+  z-index: 2147483601;
+  box-sizing: border-box;
+  max-width: min(460px, calc(100vw - 32px));
+  padding: 10px 15px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+  background: #191d29;
+  color: #f5f6fa;
+  box-shadow: 0 12px 34px rgba(10, 12, 22, 0.38);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+    "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: center;
+  transform: translateX(-50%);
+  animation: it-toast-in 0.18s ease-out;
+}
+
+.it-toast.it-toast-out {
+  opacity: 0;
+  transform: translateX(-50%) translateY(6px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+@keyframes it-toast-in {
+  from { opacity: 0; transform: translateX(-50%) translateY(6px); }
+  to { opacity: 1; transform: translateX(-50%) translateY(0); }
+}

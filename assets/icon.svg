@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-label="沉浸译">
+  <defs>
+    <linearGradient id="bg" x1="18" y1="10" x2="112" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#1b433c"/>
+      <stop offset="1" stop-color="#0a211e"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="30" fill="url(#bg)"/>
+  <rect x="3" y="3" width="122" height="122" rx="27.5" fill="none" stroke="#31564d" stroke-width="1.5" opacity=".85"/>
+  <circle cx="103" cy="25" r="17" fill="#e0a94a" opacity=".12"/>
+  <text x="64" y="82" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, Noto Sans SC, sans-serif" font-size="66" font-weight="700" fill="#f7f2e5">译</text>
+  <rect x="31" y="96" width="66" height="6" rx="3" fill="#e0a94a"/>
+</svg>

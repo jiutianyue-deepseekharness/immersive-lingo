@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>沉浸译 · Immersive Lingo</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="app">
+    <header class="top">
+      <div class="brand">
+        <span class="logo" aria-hidden="true">译</span>
+        <div class="brand-text">
+          <h1>沉浸译</h1>
+          <p>Immersive Lingo</p>
+        </div>
+      </div>
+      <button id="openOptions" class="icon-btn" type="button" title="设置" aria-label="打开设置">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+          <path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
+            d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4Z"></path>
+          <path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
+            d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 8.9 19.3a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.54 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.7 8.9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.54h.05A1.7 1.7 0 0 0 10.08 3V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.46 9v.05A1.7 1.7 0 0 0 21 10.08H21a2 2 0 1 1 0 4h-.09A1.7 1.7 0 0 0 19.4 15Z"></path>
+        </svg>
+      </button>
+    </header>
+
+    <main>
+      <section class="row language-row">
+        <label for="targetLang">翻译为</label>
+        <div class="select-wrap">
+          <select id="targetLang" aria-label="目标语言"></select>
+          <span class="chevron" aria-hidden="true">⌄</span>
+        </div>
+      </section>
+
+      <section class="row switch-row">
+        <div class="switch-copy">
+          <span class="switch-title">自动翻译网页</span>
+          <span class="switch-sub">打开后自动翻译外文页面</span>
+        </div>
+        <label class="switch">
+          <input id="autoTranslate" type="checkbox" aria-label="自动翻译网页">
+          <span class="slider" aria-hidden="true"></span>
+        </label>
+      </section>
+
+      <section id="planCard" class="plan-card">
+        <div class="plan-head">
+          <button id="planToggle" class="plan-toggle" type="button" aria-expanded="false"
+            aria-controls="planSwitcher" title="切换连接或模型">
+            <span id="planDot" class="status-dot"></span>
+            <span class="plan-title">
+              <strong id="planName">读取配置…</strong>
+              <span id="planModel">—</span>
+            </span>
+            <span class="plan-chevron" aria-hidden="true"></span>
+          </button>
+          <button id="manageBtn" class="text-btn" type="button">管理</button>
+        </div>
+        <div class="plan-meta">
+          <span id="keyState">—</span>
+          <span class="sep" aria-hidden="true">·</span>
+          <span id="providerState">—</span>
+        </div>
+        <div id="planSwitcher" class="plan-switcher" hidden>
+          <span class="switcher-label">当前连接</span>
+          <div id="connectionList" class="connection-list" role="listbox" aria-label="选择连接"></div>
+          <div class="switcher-model">
+            <label class="switcher-label" for="modelSelect">当前模型</label>
+            <div class="model-select-wrap">
+              <select id="modelSelect" aria-label="选择当前模型"></select>
+            </div>
+          </div>
+          <p id="planHint" class="plan-hint">切换后从下一段开始生效；已翻译页面请先还原再重新翻译。</p>
+        </div>
+      </section>
+
+      <section class="page-card">
+        <div class="page-head">
+          <span class="page-label">当前页面</span>
+          <span id="pageState" class="state-pill">未翻译</span>
+        </div>
+        <div id="progress" class="progress" hidden><span id="progressBar"></span></div>
+        <p id="pageHint" class="page-hint">点击下方按钮，开始沉浸式翻译。</p>
+      </section>
+
+      <div class="actions">
+        <button id="primaryBtn" class="primary-btn" type="button">翻译此页</button>
+        <button id="restoreBtn" class="secondary-btn" type="button" hidden>还原原文</button>
+      </div>
+      <p id="message" class="message" role="status" aria-live="polite"></p>
+    </main>
+
+    <footer class="foot">
+      <span class="foot-key">Token Plan</span>
+      <span>支持 OpenCode Go、Kimi Code、GLM Coding 等</span>
+    </footer>
+  </div>
+  <script src="../shared/core.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>
