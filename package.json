@@ -1,6 +1,6 @@
 {
   "name": "immersive-lingo",
-  "version": "0.2.3",
+  "version": "0.2.5",
   "private": true,
   "license": "MIT",
   "description": "沉浸译 · ImmersiveLingo — 按视口懒加载的 Chrome 沉浸式网页翻译扩展，支持 Google/Microsoft 免费翻译与 Token Plan",

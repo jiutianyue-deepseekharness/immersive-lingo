@@ -367,6 +367,10 @@
 
   function isVisible(el) {
     if (!el || !el.isConnected) return false;
+    // Chromium can still report a non-zero box for content inside a closed
+    // <details>. Do not spend a request on text the reader cannot see yet;
+    // the observer will revisit it when the element opens.
+    if (el.closest('details:not([open])')) return false;
     const style = getComputedStyle(el);
     if (style.display === 'none' || style.visibility === 'hidden' || style.visibility === 'collapse') return false;
     if (!el.getClientRects().length) return false;
@@ -415,6 +419,41 @@
     return el;
   }
 
+  // A compact link may be a flex row: icon, then a flexible label column.
+  // Appending to the link would create a third, min-content-wide flex item,
+  // which is why GitHub's settings labels rendered one character per line.
+  // Put the translation inside the label's column instead, where it can use
+  // the full width of the menu row.
+  function compactTranslationPlacement(link) {
+    const full = normalizeSourceText(extractText(link));
+    const candidates = [link].concat(Array.from(link.querySelectorAll('span, div, p')));
+    let stackHost = null;
+    candidates.forEach(function (node) {
+      if (node !== link &&
+          node.closest('[aria-hidden="true"], svg, script, style, noscript')) return;
+      if (normalizeSourceText(extractText(node)) !== full) return;
+      const style = getComputedStyle(node);
+      if (style.display.indexOf('flex') !== -1 && style.flexDirection === 'column') {
+        stackHost = node;
+      }
+    });
+    if (stackHost) return { host: stackHost, stacked: true };
+
+    let host = null;
+    let longest = 0;
+    const walker = document.createTreeWalker(link, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const parent = node.parentElement;
+      if (!parent || parent.closest('[aria-hidden="true"], svg, script, style, noscript')) continue;
+      const length = normalizeSourceText(node.nodeValue).length;
+      if (length > longest) {
+        longest = length;
+        host = parent;
+      }
+    }
+    return { host: host || link, stacked: false };
+  }
+
   function registerBlock(el, text, mode) {
     if (!el || knownCount() >= 3000) return null;
     if (el.hasAttribute('data-it-block')) return null;
@@ -429,7 +468,12 @@
     el.setAttribute('data-it-block', key);
     // For paragraph-like blocks, keep the translation as a sibling so the
     // original heading/list semantics are not polluted by a nested span.
-    if (mode === 'inline') {
+    if (mode === 'compact') {
+      const placement = compactTranslationPlacement(el);
+      translationEl.setAttribute('data-layout', 'compact');
+      if (placement.stacked) translationEl.setAttribute('data-fit', 'stack');
+      placement.host.appendChild(translationEl);
+    } else if (mode === 'inline') {
       insertInlineTranslation(el, translationEl);
     } else if (mode === 'after') {
       el.insertAdjacentElement('afterend', translationEl);
@@ -671,10 +715,30 @@
       sidebar.getAttribute('data-testid') ||
       ''
     ).toLowerCase();
-    if (/(settings|sidebar|side-bar|contents|table of contents|toc|outline|on this page)/.test(label)) {
+    if (/(settings|sidebar|side-bar|navigation|documentation|docs|contents|table of contents|toc|outline|on this page)/.test(label)) {
       return sidebar;
     }
     return null;
+  }
+
+  // A short sidebar/TOC entry reads best inline: "How it works 工作原理".
+  // Return the anchor itself so the translation can live inside the link
+  // without breaking the row's flex layout or adding a second line.
+  function compactSidebarTarget(el) {
+    if (!el || !pageSidebar(el)) return null;
+    let link = null;
+    if (el.tagName === 'A' && el.getAttribute('href')) link = el;
+    else if (el.tagName === 'LI') link = el.querySelector(':scope > a[href]');
+    if (!link || !link.isConnected || link.hasAttribute('data-it-block')) return null;
+    if (el !== link) {
+      if (el.querySelector('ul, ol')) return null;
+      if (el.querySelectorAll('a[href]').length !== 1) return null;
+      if (normalizeSourceText(extractText(el)) !== normalizeSourceText(extractText(link))) return null;
+    }
+    const text = extractText(link);
+    if (text.length < 2 || text.length > 80) return null;
+    if (isSkippableText(text)) return null;
+    return link;
   }
 
   function findSidebarRoots() {
@@ -754,6 +818,15 @@
     if (display === 'none' || display === 'inline' || display === 'contents') return;
     if (!isVisible(el)) return;
 
+    const compactLink = compactSidebarTarget(el);
+    if (compactLink) {
+      const compactText = extractText(compactLink);
+      if (!languageFiltered(compactLink, compactText)) {
+        addCandidate(compactLink, compactText, 'compact');
+      }
+      return;
+    }
+
     if (el.querySelector('[data-it-block]')) return;
 
     // A flex/grid text row (common in modern sites) cannot host an inline
@@ -818,6 +891,28 @@
       const roots = new Set();
       const stale = new Set();
       records.forEach(function (record) {
+        if (record.type === 'attributes') {
+          const target = record.target;
+          if (!target || target.nodeType !== 1) return;
+          if (target === document.body || target === document.documentElement) return;
+          if (target.closest('.it-translation, .it-popover, .it-toast')) return;
+          const name = record.attributeName;
+          if (name === 'aria-expanded' && target.getAttribute('aria-expanded') !== 'true') return;
+          if (name === 'open' && target.tagName === 'DETAILS' && !target.open) return;
+          if (name === 'hidden' && target.hidden) return;
+          let scope = target;
+          const controls = target.getAttribute('aria-controls');
+          if (controls) {
+            const panel = document.getElementById(controls);
+            if (panel) scope = panel;
+          }
+          if (target.tagName === 'SUMMARY') {
+            const details = target.closest('details');
+            if (details) scope = details;
+          }
+          roots.add(scope);
+          return;
+        }
         if (record.type !== 'childList') return;
         const target = record.target;
         if (target && target.nodeType === 1 && target.closest('.it-translation, .it-popover, .it-toast')) return;
@@ -846,7 +941,12 @@
         });
       }
     });
-    state.observer.observe(root, { childList: true, subtree: true });
+    state.observer.observe(root, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['open', 'hidden', 'aria-expanded', 'class', 'style']
+    });
   }
 
   function stopObserver() {

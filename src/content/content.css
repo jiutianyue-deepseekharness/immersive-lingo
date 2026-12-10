@@ -42,6 +42,60 @@ html.it-active {
   opacity: 0.86;
 }
 
+/* Short sidebar/TOC entries stay on the same line as their source. */
+.it-translation[data-layout="compact"] {
+  display: inline;
+  margin: 0 0 0 0.4em;
+  padding: 0;
+  font-size: 0.86em;
+  line-height: inherit;
+  white-space: normal;
+  opacity: 0.72;
+}
+
+.it-translation[data-layout="compact"][data-state="loading"] {
+  display: inline-flex;
+  min-height: 0;
+  margin: 0 0 0 0.4em;
+  font-size: 0.75em;
+  line-height: inherit;
+  vertical-align: baseline;
+}
+
+.it-translation[data-layout="compact"][data-state="error"] {
+  display: inline;
+  margin: 0 0 0 0.35em;
+  padding: 0;
+  background: transparent;
+  font-size: 0.78em;
+  line-height: inherit;
+}
+
+/* GitHub-style menu links put the label in a column next to an icon. Let the
+   translation take the label column's full width instead of becoming a
+   one-character-wide flex item. */
+.it-translation[data-layout="compact"][data-fit="stack"] {
+  display: block;
+  width: 100%;
+  margin: 2px 0 0;
+  padding: 0;
+  background: transparent;
+  font-size: 0.78em;
+  line-height: 1.5;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  opacity: 0.68;
+}
+
+.it-translation[data-layout="compact"][data-fit="stack"][data-state="loading"] {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  min-height: 1.25em;
+  margin-top: 0.15em;
+  font-size: 0.74em;
+}
+
 /* A quiet progress mark next to the source. The page should feel like it is
    being read, not like a skeleton screen is flashing everywhere. */
 .it-translation[data-state="loading"] {
