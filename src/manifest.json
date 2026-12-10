@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "沉浸译 · ImmersiveLingo",
   "short_name": "沉浸译",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "滚动到可见区域再翻译的沉浸式网页翻译扩展，支持 Google/Microsoft 免费翻译，以及 OpenCode Go、Kimi、GLM 等 Token Plan 与自定义模型。",
   "minimum_chrome_version": "109",
   "icons": {

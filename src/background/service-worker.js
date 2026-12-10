@@ -469,6 +469,17 @@ function resolveConnection(settings, requestedId) {
   return Core.activeConnection(settings);
 }
 
+// Let the selection popover use a different model for one request without
+// changing the user's saved active connection.
+function withRequestedModel(profile, requestedModel) {
+  if (!profile || Core.isFreeProtocol(profile.protocol)) return profile;
+  const model = String(requestedModel || '').trim().slice(0, 200);
+  if (!model) return profile;
+  const copy = Core.clone(profile);
+  copy.model = model;
+  return copy;
+}
+
 /* ------------------------------------------------------------------ */
 /* Badge                                                               */
 /* ------------------------------------------------------------------ */
@@ -683,7 +694,7 @@ async function handleMessage(message, sender) {
 
     case 'IT_TRANSLATE_BATCH': {
       const settings = await loadSettings();
-      const profile = resolveConnection(settings, message.connectionId);
+      const profile = withRequestedModel(resolveConnection(settings, message.connectionId), message.model);
       const items = sanitizeItems(message.items);
       const options = normalizeTranslateOptions(message.options);
       const sessionId = String(message.sessionId || ('it_' + (sender.tab ? sender.tab.id : 'x')))
@@ -700,7 +711,7 @@ async function handleMessage(message, sender) {
 
     case 'IT_TRANSLATE_TEXT': {
       const settings = await loadSettings();
-      const profile = resolveConnection(settings, message.connectionId);
+      const profile = withRequestedModel(resolveConnection(settings, message.connectionId), message.model);
       const text = String(message.text || '').trim();
       if (!text || text.length > 6000) throw new ApiError('请选择 1–6000 字符的文本。', { code: 'invalid_text' });
       const options = normalizeTranslateOptions(message.options);

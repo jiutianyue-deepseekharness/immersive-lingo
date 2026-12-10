@@ -43,6 +43,14 @@
     '[role="search"]'
   ].join(',');
 
+  const SIDEBAR_SELECTOR = [
+    'nav', 'aside', '[role="navigation"]', '[role="complementary"]'
+  ].join(',');
+
+  const GLOBAL_CHROME_SELECTOR = [
+    'header', 'footer', '[role="banner"]', '[role="contentinfo"]'
+  ].join(',');
+
   const BLOCK_CONTAINER_SELECTOR = BLOCK_SELECTOR + ',ul,ol,dl,table,figure,form,header,footer,details';
 
   const NON_TEXT_TAGS = new Set([
@@ -85,6 +93,8 @@
     lastReport: 0,
     popover: null,
     popoverCleanup: null,
+    selectionConnectionId: '',
+    selectionModel: '',
     seq: 0,
     lastToast: { text: '', at: 0 }
   };
@@ -641,6 +651,54 @@
     }
   }
 
+  // Page-local navigation/sidebars (GitHub settings, docs outlines) are
+  // useful reading content. Global site chrome is still skipped: the sidebar
+  // must live inside main/article, or carry an explicit settings/toc label.
+  function pageSidebar(el) {
+    if (!el || !el.closest) return null;
+    if (!state.config || !state.config.translation ||
+        state.config.translation.translateSidebar === false) return null;
+    const sidebar = el.closest(SIDEBAR_SELECTOR);
+    if (!sidebar || !sidebar.isConnected) return null;
+    if (sidebar.closest(GLOBAL_CHROME_SELECTOR)) return null;
+    if (sidebar.closest('.it-popover, .it-toast, .it-translation')) return null;
+    if (sidebar.querySelectorAll('a[href]').length < 3) return null;
+    if (contentTextLength(sidebar) < 24) return null;
+    if (sidebar.closest('main, [role="main"], article')) return sidebar;
+    const label = String(
+      sidebar.getAttribute('aria-label') ||
+      sidebar.getAttribute('aria-labelledby') ||
+      sidebar.getAttribute('data-testid') ||
+      ''
+    ).toLowerCase();
+    if (/(settings|sidebar|side-bar|contents|table of contents|toc|outline|on this page)/.test(label)) {
+      return sidebar;
+    }
+    return null;
+  }
+
+  function findSidebarRoots() {
+    if (!state.config || !state.config.translation ||
+        state.config.translation.translateSidebar === false) return [];
+    const roots = [];
+    const nodes = document.querySelectorAll(SIDEBAR_SELECTOR);
+    for (let i = 0; i < nodes.length; i += 1) {
+      const sidebar = pageSidebar(nodes[i]);
+      if (sidebar !== nodes[i]) continue;
+      if (roots.some(function (root) { return root.contains(sidebar); })) continue;
+      roots.push(sidebar);
+    }
+    return roots;
+  }
+
+  function addSidebarRoots(roots) {
+    findSidebarRoots().forEach(function (sidebar) {
+      if (roots.some(function (root) { return root === sidebar || root.contains(sidebar); })) return;
+      roots.push(sidebar);
+    });
+    return roots;
+  }
+
   function findContentRoots() {
     const articles = [];
     const nodes = document.querySelectorAll('article');
@@ -656,16 +714,17 @@
       articles.sort(function (a, b) { return b.size - a.size; });
       const top = articles[0].size;
       const minimum = Math.max(180, Math.floor(top * 0.35));
-      return articles.filter(function (item) {
+      const roots = articles.filter(function (item) {
         return item.size >= minimum;
       }).map(function (item) { return item.el; });
+      return addSidebarRoots(roots);
     }
 
     const main = document.querySelector('main, [role="main"]');
-    if (main && contentTextLength(main) >= 80) return [main];
+    if (main && contentTextLength(main) >= 80) return addSidebarRoots([main]);
 
     const body = document.body || document.documentElement;
-    return body ? [body] : [];
+    return body ? addSidebarRoots([body]) : [];
   }
 
   function insideContentRoot(el) {
@@ -685,7 +744,8 @@
     if (NON_TEXT_TAGS.has(el.tagName)) return;
     if (el.closest('.it-translation, .it-popover, .it-toast')) return;
     if (el.closest(SKIP_SELECTOR)) return;
-    if (el.closest(UI_SELECTOR)) return;
+    const uiAncestor = el.closest(UI_SELECTOR);
+    if (uiAncestor && uiAncestor !== pageSidebar(el)) return;
     if (el.closest('[inert]')) return;
     if (el.hidden || el.getAttribute('aria-hidden') === 'true') return;
 
@@ -1238,7 +1298,7 @@
 
   function positionPopover(popover, rect) {
     const margin = 12;
-    const width = Math.min(440, window.innerWidth - margin * 2);
+    const width = Math.min(500, window.innerWidth - margin * 2);
     popover.style.width = width + 'px';
     const height = popover.offsetHeight || 160;
     let left = rect ? rect.left : (window.innerWidth - width) / 2;
@@ -1249,6 +1309,166 @@
     }
     popover.style.left = Math.round(left) + 'px';
     popover.style.top = Math.round(top) + 'px';
+  }
+
+  function selectionModels(connection) {
+    const models = Array.isArray(connection && connection.models) ? connection.models.slice() : [];
+    const current = String(connection && connection.model || '').trim();
+    if (current && models.indexOf(current) === -1) models.unshift(current);
+    return models.filter(function (model, index) {
+      return typeof model === 'string' && model.trim() && models.indexOf(model) === index;
+    });
+  }
+
+  function preferredSelection(config) {
+    const connections = config && Array.isArray(config.connections) ? config.connections : [];
+    let connection = connections.find(function (entry) {
+      return entry.id === state.selectionConnectionId;
+    });
+    if (!connection) connection = Core.activeConnection(config);
+    if (!connection) return null;
+    const models = selectionModels(connection);
+    let model = String(state.selectionModel || '').trim();
+    if (!model || models.indexOf(model) === -1) {
+      model = String(connection.model || '').trim() || models[0] || '';
+    }
+    state.selectionConnectionId = connection.id;
+    state.selectionModel = model;
+    return { connection: connection, models: models, model: model };
+  }
+
+  // Keep the line/paragraph skeleton of a multi-line selection. Bullet and
+  // numbered-list markers are peeled off before translation and put back
+  // afterwards, so the translated card mirrors the source layout.
+  function splitSelection(text) {
+    const normalized = String(text || '').replace(/\r\n?/g, '\n').replace(/\u00a0/g, ' ');
+    const items = [];
+    const lines = [];
+    normalized.split('\n').forEach(function (line) {
+      if (!line.trim()) {
+        lines.push(null);
+        return;
+      }
+      const indent = (line.match(/^[ \t]*/) || [''])[0].replace(/\t/g, '    ');
+      let rest = line.slice((line.match(/^[ \t]*/) || [''])[0].length);
+      let marker = '';
+      const markerMatch = rest.match(/^((?:[-*+]|\d+[.)])\s+)/);
+      if (markerMatch) {
+        marker = markerMatch[1];
+        rest = rest.slice(marker.length);
+      }
+      rest = rest.trim();
+      if (!rest) {
+        lines.push(null);
+        return;
+      }
+      const id = 's' + items.length;
+      items.push({ id: id, text: rest });
+      lines.push({ id: id, indent: indent, marker: marker });
+    });
+    return { items: items, lines: lines };
+  }
+
+  function oneLineTranslation(value) {
+    return String(value || '').replace(/\s*\n+\s*/g, ' ').trim();
+  }
+
+  function selectionOptions(config) {
+    const translation = config && config.translation ? config.translation : {};
+    return {
+      targetLang: String(translation.targetLang || 'zh-CN'),
+      sourceLang: String(translation.sourceLang || 'auto'),
+      glossary: String(translation.glossary || ''),
+      customPrompt: String(translation.customPrompt || '')
+    };
+  }
+
+  async function translateSelectionText(source, connection, model, config) {
+    const layout = splitSelection(source);
+    if (!layout.items.length) throw new Error('选中内容为空。');
+    const options = selectionOptions(config);
+
+    if (layout.items.length === 1) {
+      const response = await sendBg({
+        type: 'IT_TRANSLATE_TEXT',
+        connectionId: connection.id,
+        model: model || '',
+        text: layout.items[0].text,
+        options: options
+      }, 200000);
+      if (!response || !response.ok) {
+        throw new Error((response && response.error) || '翻译失败，请稍后重试。');
+      }
+      const translated = String(response.text || '').trim();
+      if (!translated) throw new Error('翻译服务没有返回译文，请重试。');
+      const line = layout.lines.find(Boolean);
+      return (line ? line.indent + line.marker : '') + translated;
+    }
+
+    const byId = {};
+    for (let start = 0; start < layout.items.length; start += 20) {
+      const chunk = layout.items.slice(start, start + 20);
+      const response = await sendBg({
+        type: 'IT_TRANSLATE_BATCH',
+        connectionId: connection.id,
+        model: model || '',
+        options: options,
+        items: chunk
+      }, 200000);
+      if (!response || !response.ok) {
+        throw new Error((response && response.error) || '翻译失败，请稍后重试。');
+      }
+      (response.translations || []).forEach(function (entry) {
+        if (!entry || entry.id === undefined) return;
+        const value = typeof entry.text === 'string' ? entry.text.trim() : '';
+        if (value) byId[String(entry.id)] = value;
+      });
+    }
+    if (layout.items.some(function (item) { return !byId[item.id]; })) {
+      throw new Error('部分行没有返回译文，请重试或换一个模型。');
+    }
+
+    const output = layout.lines.map(function (line) {
+      if (!line) return '';
+      return line.indent + line.marker + oneLineTranslation(byId[line.id]);
+    });
+    while (output.length && !output[0]) output.shift();
+    while (output.length && !output[output.length - 1]) output.pop();
+    return output.join('\n');
+  }
+
+  function setPopoverLoading(body) {
+    body.className = 'it-popover-body it-popover-loading';
+    body.removeAttribute('lang');
+    body.setAttribute('aria-busy', 'true');
+    body.textContent = '';
+    const spinner = document.createElement('span');
+    spinner.className = 'it-spinner';
+    body.appendChild(spinner);
+    body.appendChild(document.createTextNode('正在翻译…'));
+  }
+
+  function setPopoverError(body, message) {
+    body.className = 'it-popover-body it-popover-error';
+    body.removeAttribute('lang');
+    body.removeAttribute('aria-busy');
+    body.textContent = String(message || '翻译失败，请稍后重试。');
+  }
+
+  function renderSelectionTranslation(body, text, targetLang) {
+    body.className = 'it-popover-body';
+    body.removeAttribute('aria-busy');
+    body.setAttribute('lang', targetLang || 'zh-CN');
+    body.textContent = '';
+    const normalized = String(text || '').replace(/\r\n?/g, '\n').replace(/^\n+|\n+$/g, '');
+    normalized.split(/\n{2,}/).forEach(function (block) {
+      const paragraph = document.createElement('p');
+      block.split('\n').forEach(function (line, index) {
+        if (index) paragraph.appendChild(document.createElement('br'));
+        paragraph.appendChild(document.createTextNode(line));
+      });
+      body.appendChild(paragraph);
+    });
   }
 
   async function showSelectionPopover(text) {
@@ -1281,24 +1501,36 @@
     head.appendChild(brand);
     head.appendChild(close);
 
+    const sourceBlock = document.createElement('div');
+    sourceBlock.className = 'it-popover-source-block';
+    const sourceKicker = document.createElement('span');
+    sourceKicker.className = 'it-popover-kicker';
+    sourceKicker.textContent = '原文';
     const sourceEl = document.createElement('div');
     sourceEl.className = 'it-popover-source';
-    sourceEl.textContent = Core.truncate(source, 220);
+    sourceEl.textContent = Core.truncate(source, 360);
+    sourceBlock.appendChild(sourceKicker);
+    sourceBlock.appendChild(sourceEl);
 
     const body = document.createElement('div');
-    body.className = 'it-popover-body it-popover-loading';
+    body.className = 'it-popover-body';
     body.setAttribute('aria-live', 'polite');
-    const spinner = document.createElement('span');
-    spinner.className = 'it-spinner';
-    body.appendChild(spinner);
-    body.appendChild(document.createTextNode('正在翻译…'));
+    setPopoverLoading(body);
+
+    const resultHead = document.createElement('div');
+    resultHead.className = 'it-popover-result-head';
+    const resultKicker = document.createElement('span');
+    resultKicker.className = 'it-popover-kicker';
+    resultKicker.textContent = '译文';
+    resultHead.appendChild(resultKicker);
 
     const foot = document.createElement('div');
     foot.className = 'it-popover-foot';
-    foot.textContent = '选中文本 · 不影响整页翻译';
+    foot.textContent = '选中文本 · 可切换连接与模型';
 
     popover.appendChild(head);
-    popover.appendChild(sourceEl);
+    popover.appendChild(sourceBlock);
+    popover.appendChild(resultHead);
     popover.appendChild(body);
     popover.appendChild(foot);
     document.body.appendChild(popover);
@@ -1342,47 +1574,154 @@
     if (!config) {
       try { config = await loadConfig(); } catch (error) {
         if (state.popover !== popover) return;
-        body.className = 'it-popover-body it-popover-error';
-        body.textContent = error.message;
+        setPopoverError(body, error.message);
         return;
       }
     }
-    const connection = config ? Core.activeConnection(config) : null;
-    if (!isConnectionReady(connection)) {
-      body.className = 'it-popover-body it-popover-error';
-      body.textContent = '尚未完成模型配置。请点击扩展图标，在设置中填写 API Key 并选择模型。';
+    const preferred = preferredSelection(config);
+    if (!preferred) {
+      setPopoverError(body, '尚未配置翻译连接。请点击扩展图标，在设置中添加一个连接。');
       return;
     }
 
-    const options = {
-      targetLang: String(config.translation.targetLang || 'zh-CN'),
-      sourceLang: String(config.translation.sourceLang || 'auto'),
-      glossary: String(config.translation.glossary || ''),
-      customPrompt: String(config.translation.customPrompt || '')
-    };
+    const controls = document.createElement('div');
+    controls.className = 'it-popover-controls';
+    const connectionField = document.createElement('label');
+    connectionField.className = 'it-popover-field';
+    const connectionLabel = document.createElement('span');
+    connectionLabel.className = 'it-popover-field-label';
+    connectionLabel.textContent = '连接';
+    const connectionSelect = document.createElement('select');
+    connectionSelect.className = 'it-popover-select';
+    connectionSelect.setAttribute('aria-label', '选择翻译连接');
+    connectionField.appendChild(connectionLabel);
+    connectionField.appendChild(connectionSelect);
 
-    try {
-      const response = await sendBg({
-        type: 'IT_TRANSLATE_TEXT',
-        connectionId: connection.id,
-        text: source,
-        options: options
-      }, 200000);
-      if (state.popover !== popover) return;
-      if (!response || !response.ok) {
-        body.className = 'it-popover-body it-popover-error';
-        body.textContent = (response && response.error) || '翻译失败，请稍后重试。';
+    const modelField = document.createElement('label');
+    modelField.className = 'it-popover-field';
+    const modelLabel = document.createElement('span');
+    modelLabel.className = 'it-popover-field-label';
+    modelLabel.textContent = '模型';
+    const modelSelect = document.createElement('select');
+    modelSelect.className = 'it-popover-select';
+    modelSelect.setAttribute('aria-label', '选择翻译模型');
+    modelField.appendChild(modelLabel);
+    modelField.appendChild(modelSelect);
+    controls.appendChild(connectionField);
+    controls.appendChild(modelField);
+    popover.insertBefore(controls, sourceBlock);
+
+    config.connections.forEach(function (connection) {
+      const option = document.createElement('option');
+      option.value = connection.id;
+      option.textContent = connection.name + (connection.configured === false ? '（未配置）' : '');
+      connectionSelect.appendChild(option);
+    });
+    connectionSelect.value = preferred.connection.id;
+
+    function currentSelectionConnection() {
+      return config.connections.find(function (connection) {
+        return connection.id === state.selectionConnectionId;
+      }) || null;
+    }
+
+    function fillModels(connection) {
+      modelSelect.textContent = '';
+      if (!connection || Core.isFreeProtocol(connection.protocol) || connection.requiresKey === false) {
+        modelField.hidden = true;
+        const option = document.createElement('option');
+        option.value = '';
+        option.textContent = '无需模型';
+        modelSelect.appendChild(option);
+        modelSelect.disabled = true;
         return;
       }
-      body.className = 'it-popover-body';
-      body.setAttribute('lang', options.targetLang);
-      body.textContent = response.text || '';
-      positionPopover(popover, selectionRect());
-    } catch (error) {
-      if (state.popover !== popover) return;
-      body.className = 'it-popover-body it-popover-error';
-      body.textContent = error.message;
+      modelField.hidden = false;
+      modelSelect.disabled = false;
+      const models = selectionModels(connection);
+      if (!models.length) {
+        const option = document.createElement('option');
+        option.value = '';
+        option.textContent = '请选择模型';
+        modelSelect.appendChild(option);
+        modelSelect.disabled = true;
+        return;
+      }
+      models.forEach(function (model) {
+        const option = document.createElement('option');
+        option.value = model;
+        option.textContent = model;
+        modelSelect.appendChild(option);
+      });
+      if (state.selectionModel && models.indexOf(state.selectionModel) === -1) {
+        const option = document.createElement('option');
+        option.value = state.selectionModel;
+        option.textContent = state.selectionModel + '（手动）';
+        modelSelect.appendChild(option);
+      }
+      modelSelect.value = state.selectionModel || models[0];
+      state.selectionModel = modelSelect.value;
     }
+
+    function updateFoot(connection) {
+      if (!connection) {
+        foot.textContent = '选中文本 · 可切换连接与模型';
+        return;
+      }
+      const model = Core.isFreeProtocol(connection.protocol) ? '' : state.selectionModel;
+      foot.textContent = [connection.name, model, '选中文本'].filter(Boolean).join(' · ');
+    }
+
+    let requestToken = 0;
+    async function runSelectionTranslation() {
+      const connection = currentSelectionConnection();
+      if (!connection) {
+        setPopoverError(body, '连接不存在，请重新选择。');
+        return;
+      }
+      if (!isConnectionReady(connection)) {
+        setPopoverError(body, '这个连接还没有配置完整。请在扩展设置中填写 API Key，并选择模型后再试。');
+        updateFoot(connection);
+        return;
+      }
+      const token = ++requestToken;
+      setPopoverLoading(body);
+      try {
+        const translated = await translateSelectionText(source, connection, state.selectionModel, config);
+        if (state.popover !== popover || token !== requestToken) return;
+        renderSelectionTranslation(body, translated, config.translation.targetLang);
+        updateFoot(connection);
+        positionPopover(popover, selectionRect());
+      } catch (error) {
+        if (state.popover !== popover || token !== requestToken) return;
+        setPopoverError(body, error.message);
+        updateFoot(connection);
+        positionPopover(popover, selectionRect());
+      }
+    }
+
+    connectionSelect.addEventListener('change', function () {
+      const connection = config.connections.find(function (entry) {
+        return entry.id === connectionSelect.value;
+      });
+      if (!connection) return;
+      state.selectionConnectionId = connection.id;
+      state.selectionModel = String(connection.model || '').trim() || selectionModels(connection)[0] || '';
+      fillModels(connection);
+      updateFoot(connection);
+      runSelectionTranslation();
+    });
+
+    modelSelect.addEventListener('change', function () {
+      state.selectionModel = modelSelect.value;
+      updateFoot(currentSelectionConnection());
+      runSelectionTranslation();
+    });
+
+    fillModels(preferred.connection);
+    updateFoot(preferred.connection);
+    positionPopover(popover, selectionRect());
+    await runSelectionTranslation();
   }
 
   /* ------------------------------------------------------------------ */

@@ -169,6 +169,13 @@ test('clears a previously corrupted [object Object] model id', () => {
   assert.deepEqual(conn.models, ['valid-model']);
 });
 
+test('keeps page sidebars enabled by default with an opt-out', () => {
+  const defaults = Core.normalizeSettings({}, Providers.PRESETS);
+  assert.equal(defaults.translation.translateSidebar, true);
+  const disabled = Core.normalizeSettings({ translation: { translateSidebar: false } }, Providers.PRESETS);
+  assert.equal(disabled.translation.translateSidebar, false);
+});
+
 test('presets include the headline Token Plans and valid endpoints', () => {
   const ids = Providers.PRESETS.map(preset => preset.id);
   for (const id of ['opencode-go', 'opencode-payg', 'kimi-coding', 'glm-coding', 'custom', 'google-free', 'microsoft-free']) {

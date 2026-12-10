@@ -780,6 +780,7 @@
     $('setSkipSameLanguage').checked = translation.skipSameLanguage;
     $('setTranslateTitle').checked = translation.translateTitle;
     $('setTranslateDynamic').checked = translation.translateDynamic;
+    $('setTranslateSidebar').checked = translation.translateSidebar;
     $('setGlossary').value = translation.glossary;
     $('setCustomPrompt').value = translation.customPrompt;
     $('setConcurrency').value = String(translation.concurrency);
@@ -800,6 +801,7 @@
     else if (target.id === 'setSkipSameLanguage') translation.skipSameLanguage = target.checked;
     else if (target.id === 'setTranslateTitle') translation.translateTitle = target.checked;
     else if (target.id === 'setTranslateDynamic') translation.translateDynamic = target.checked;
+    else if (target.id === 'setTranslateSidebar') translation.translateSidebar = target.checked;
     else if (target.id === 'setGlossary') translation.glossary = target.value;
     else if (target.id === 'setCustomPrompt') translation.customPrompt = target.value;
     else if (target.id === 'setConcurrency') {
@@ -1148,7 +1150,7 @@
     editor.addEventListener('submit', saveConnection);
 
     ['setTargetLang', 'setSourceLang', 'setAutoTranslate', 'setSkipSameLanguage',
-      'setTranslateTitle', 'setTranslateDynamic', 'setGlossary', 'setCustomPrompt',
+      'setTranslateTitle', 'setTranslateDynamic', 'setTranslateSidebar', 'setGlossary', 'setCustomPrompt',
       'setConcurrency', 'setBatchChars'].forEach(function (id) {
       $(id).addEventListener('input', onTranslationChange);
       $(id).addEventListener('change', onTranslationChange);
